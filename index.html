@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>霓虹几何冲刺 - 30关高难版</title>
+  <style>
+    :root {
+      --bg: #070914;
+      --panel: rgba(14, 19, 38, 0.88);
+      --border: rgba(0, 245, 255, 0.35);
+      --cyan: #00f5ff;
+      --pink: #ff2a85;
+      --amber: #ffb703;
+      --green: #00f59b;
+      --text: #eef6ff;
+      --muted: #8ea3c4;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 18%, #151b3d 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .app {
+      width: min(1080px, 100vw);
+      height: min(680px, 100vh);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      position: relative;
+    }
+    .hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+      flex-wrap: wrap;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .hearts { color: var(--pink); letter-spacing: 2px; font-size: 15px; }
+    select, button {
+      background: rgba(0, 245, 255, 0.1);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    select option { background: #0e1326; color: var(--text); }
+    button:hover, select:hover { background: rgba(0, 245, 255, 0.2); border-color: var(--cyan); }
+    button:active { transform: scale(0.96); }
+    button.primary {
+      background: linear-gradient(135deg, rgba(0, 245, 255, 0.28), rgba(255, 42, 133, 0.28));
+      border-color: var(--cyan);
+    }
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 0 40px rgba(0, 245, 255, 0.12);
+      background: #090d1f;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .progress-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--pink));
+      transition: width 0.08s linear;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 8, 20, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      width: min(470px, 100%);
+      background: #0d1329;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+    .card h1, .card h2 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      letter-spacing: 0.5px;
+    }
+    .card p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .skin-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .skin-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 6px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .skin-btn.active {
+      border-color: var(--cyan);
+      background: rgba(0, 245, 255, 0.16);
+      box-shadow: 0 0 16px rgba(0, 245, 255, 0.25);
+    }
+    .math-q {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--amber);
+      margin: 10px 0 16px;
+      letter-spacing: 2px;
+    }
+    .math-input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 20px;
+      text-align: center;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .math-input:focus { border-color: var(--cyan); }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 0 4px;
+    }
+    .err { color: #ff6b9d; font-size: 13px; min-height: 20px; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="hud">
+      <div class="hud-group">
+        <span class="badge" id="levelLabel">第 1 / 30 关</span>
+        <span class="badge">生命 <span class="hearts" id="heartsLabel">♥♥♥</span></span>
+        <span class="badge" id="bpmLabel">148 BPM</span>
+        <span class="badge" id="progressText">0%</span>
+      </div>
+      <div class="hud-group">
+        <select id="levelSelect" title="选择关卡"></select>
+        <button id="musicBtn" type="button">音乐：开</button>
+        <button id="restartBtn" type="button">重开本关</button>
+        <button id="menuBtn" type="button">皮肤/设置</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <canvas id="gameCanvas" width="1040" height="540"></canvas>
+
+      <div class="overlay" id="menuOverlay">
+        <div class="card">
+          <h1>霓虹几何冲刺 · 30关高难版</h1>
+          <p>无弹跳垫 · 阶梯连跳 · 适度加量尖刺 · <strong>3 条命归零触发数学挑战</strong></p>
+          <div class="skin-row" id="skinRow"></div>
+          <div class="hud-group" style="justify-content:center; margin-bottom:14px;">
+            <button id="resetSkinBtn" type="button">恢复默认皮肤</button>
+            <button id="resetProgressBtn" type="button">重置进度</button>
+          </div>
+          <button class="primary" id="startBtn" type="button" style="width:100%; padding:12px; font-size:16px;">开始冲刺</button>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="mathOverlay">
+        <div class="card">
+          <h2 style="color:var(--pink);">生命耗尽 · 数学惩罚挑战</h2>
+          <p>答对 1 道硬核数学题即可恢复 3 条命并重开本关（按 Enter 提交）。</p>
+          <div class="math-q" id="mathQuestion">12 × 14 + 18 = ?</div>
+          <input class="math-input" id="mathInput" type="number" inputmode="numeric" placeholder="输入整数答案" autocomplete="off" />
+          <div class="err" id="mathError"></div>
+          <button class="primary" id="mathSubmitBtn" type="button" style="width:100%; padding:12px; font-size:16px;">提交答案</button>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="winOverlay">
+        <div class="card">
+          <h2 style="color:var(--green);" id="winTitle">本关通关！</h2>
+          <p id="winDesc">准备进入下一段高能阶梯连跳。</p>
+          <button class="primary" id="nextLevelBtn" type="button" style="width:100%; padding:12px; font-size:16px;">下一关</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint">
+      <span>操作：空格 / W / ↑ / 鼠标按住 / 触摸长按 跳跃（长按可丝滑连跳）</span>
+      <span>快捷键：R 重开 · M 静音</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const TOTAL_LEVELS = 30;
+      const TILE = 44;
+      const GROUND_Y = 445;
+      const GRAVITY = 2350;
+      const JUMP_VEL = -715;
+      const STORAGE_KEY = 'neon_dash_30_save_v1';
+
+      const SKINS = [
+        { id: 'classic', name: '经典笑脸', color: '#00f5ff', face: 'smile' },
+        { id: 'cyber', name: '赛博方框', color: '#ff2a85', face: 'visor' },
+        { id: 'gold', name: '霓虹金块', color: '#ffb703', face: 'star' },
+      ];
+
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+
+      const ui = {
+        levelLabel: document.getElementById('levelLabel'),
+        heartsLabel: document.getElementById('heartsLabel'),
+        bpmLabel: document.getElementById('bpmLabel'),
+        progressText: document.getElementById('progressText'),
+        progressFill: document.getElementById('progressFill'),
+        levelSelect: document.getElementById('levelSelect'),
+        musicBtn: document.getElementById('musicBtn'),
+        restartBtn: document.getElementById('restartBtn'),
+        menuBtn: document.getElementById('menuBtn'),
+        menuOverlay: document.getElementById('menuOverlay'),
+        skinRow: document.getElementById('skinRow'),
+        resetSkinBtn: document.getElementById('resetSkinBtn'),
+        resetProgressBtn: document.getElementById('resetProgressBtn'),
+        startBtn: document.getElementById('startBtn'),
+        mathOverlay: document.getElementById('mathOverlay'),
+        mathQuestion: document.getElementById('mathQuestion'),
+        mathInput: document.getElementById('mathInput'),
+        mathError: document.getElementById('mathError'),
+        mathSubmitBtn: document.getElementById('mathSubmitBtn'),
+        winOverlay: document.getElementById('winOverlay'),
+        winTitle: document.getElementById('winTitle'),
+        winDesc: document.getElementById('winDesc'),
+        nextLevelBtn: document.getElementById('nextLevelBtn'),
+      };
+
+      function loadSave() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          return {
+            unlocked: Math.min(TOTAL_LEVELS, Math.max(1, Number(raw.unlocked) || 1)),
+            skin: SKINS.some(s => s.id === raw.skin) ? raw.skin : 'classic',
+            musicOn: raw.musicOn !== false,
+          };
+        } catch {
+          return { unlocked: 1, skin: 'classic', musicOn: true };
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            unlocked: state.unlocked,
+            skin: state.skin,
+            musicOn: state.musicOn,
+          }));
+        } catch {}
+      }
+
+      // Deterministic PRNG per level so 30 levels are consistent & testable
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // Build level WITHOUT bounce pads, emphasizing stair-style jumps & moderate spikes
+      function buildLevel(levelNum) {
+        const rand = mulberry32(9000 + levelNum * 137);
+        const diff = (levelNum - 1) / (TOTAL_LEVELS - 1);
+        const bpm = Math.round(140 + diff * 22);
+        const speed = 335 + diff * 135;
+        const lengthTiles = 95 + levelNum * 3;
+
+        const blocks = [];
+        const spikes = [];
+
+        let xTiles = 8;
+        let currentTier = 0;
+
+        while (xTiles < lengthTiles - 10) {
+          const patternRoll = rand();
+          const stepCount = 2 + Math.floor(rand() * 3) + (diff > 0.5 ? 1 : 0);
+
+          if (patternRoll < 0.52) {
+            // Stair-style climb & descent (0.85~1.05 tile height steps)
+            const dir = currentTier >= 3 ? -1 : currentTier <= 0 ? 1 : (rand() < 0.62 ? 1 : -1);
+            for (let i = 0; i < stepCount; i++) {
+              currentTier = Math.max(0, Math.min
